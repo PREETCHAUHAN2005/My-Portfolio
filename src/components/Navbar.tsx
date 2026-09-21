@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Menu, X } from "lucide-react";
@@ -35,6 +35,8 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string | null>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 320);
@@ -72,12 +74,59 @@ export default function Navbar() {
     };
   }, [open]);
 
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const menu = menuRef.current;
+    const toggle = toggleRef.current;
+    if (!menu || !toggle) return;
+
+    const getItems = () => {
+      const inMenu = Array.from(
+        menu.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")
+      );
+      return [toggle, ...inMenu];
+    };
+
+    getItems()[1]?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+        toggle.focus();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const list = getItems();
+      if (list.length === 0) return;
+      const active = document.activeElement as HTMLElement | null;
+      const idx = active ? list.indexOf(active) : -1;
+      if (e.shiftKey) {
+        if (idx <= 0) {
+          e.preventDefault();
+          list[list.length - 1].focus();
+        }
+      } else if (idx === list.length - 1 || idx === -1) {
+        e.preventDefault();
+        list[0].focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   // Desktop: hero shows its own corner nav at the top of home
   const hiddenOnDesktop = pathname === "/" && !scrolled && !open;
 
   return (
     <header
-      className={`fixed left-1/2 top-4 z-50 w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2 transition-all duration-500 ${
+      className={`fixed left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2 transition-all duration-500 top-[max(1rem,env(safe-area-inset-top))] ${
         hiddenOnDesktop
           ? "md:pointer-events-none md:-translate-y-3 md:opacity-0"
           : ""
@@ -127,9 +176,10 @@ export default function Navbar() {
             </span>
           </Link>
           <button
+            ref={toggleRef}
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-mist-100 md:hidden"
+            className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-mist-100 md:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
@@ -143,6 +193,7 @@ export default function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.nav
+            ref={menuRef}
             id="mobile-menu"
             initial={{ opacity: 0, y: -10, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}

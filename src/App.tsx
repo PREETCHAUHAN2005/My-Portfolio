@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import { MotionConfig } from "framer-motion";
 import { Route, Routes, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -37,7 +38,7 @@ function ScrollManager() {
 
 function RouteFallback() {
   return (
-    <div className="grid min-h-screen place-items-center" role="status" aria-label="Loading">
+    <div className="grid min-h-dvh place-items-center" role="status" aria-label="Loading">
       <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/10 border-t-flare-cyan" />
     </div>
   );
@@ -45,10 +46,10 @@ function RouteFallback() {
 
 export default function App() {
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <a
         href="#main"
-        className="sr-only z-[100] rounded-full bg-flare-cyan px-5 py-2 font-semibold text-ink-950 focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className="sr-only z-[100] rounded-full bg-flare-cyan px-5 py-2 font-semibold text-ink-950 focus:not-sr-only focus:fixed focus:left-[max(1rem,env(safe-area-inset-left))] focus:top-[max(1rem,env(safe-area-inset-top))]"
       >
         Skip to content
       </a>
@@ -69,6 +70,6 @@ export default function App() {
       </main>
 
       <Footer />
-    </>
+    </MotionConfig>
   );
 }

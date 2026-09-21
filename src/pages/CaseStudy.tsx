@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Variants } from "framer-motion";
@@ -13,6 +13,7 @@ import { getNextProject, getProject } from "../data/projects";
 import type { GalleryPanel } from "../data/projects";
 import { profile } from "../data/profile";
 import { GitHubIcon } from "../components/icons";
+import { useFinePointer } from "../hooks/useFinePointer";
 
 const DEFAULT_TITLE = "Preet Chauhan — Agentic AI & Full-Stack Engineer";
 
@@ -56,6 +57,9 @@ export default function CaseStudy() {
   const { slug = "" } = useParams();
   const project = getProject(slug);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const finePointer = useFinePointer();
 
   // Page title per case study
   useEffect(() => {
@@ -65,7 +69,7 @@ export default function CaseStudy() {
     };
   }, [project]);
 
-  // Lightbox keyboard controls + scroll lock
+  // Lightbox keyboard controls, focus trap, + scroll lock
   useEffect(() => {
     if (lightboxIndex === null || !project) return;
     const total = project.gallery.length;
@@ -75,6 +79,25 @@ export default function CaseStudy() {
         setLightboxIndex((i) => (i === null ? i : (i + 1) % total));
       if (e.key === "ArrowLeft")
         setLightboxIndex((i) => (i === null ? i : (i - 1 + total) % total));
+      if (e.key === "Tab") {
+        const panel = lightboxRef.current;
+        if (!panel) return;
+        const list = Array.from(
+          panel.querySelectorAll<HTMLElement>(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (!list.length) return;
+        const first = list[0];
+        const last = list[list.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
@@ -83,6 +106,11 @@ export default function CaseStudy() {
       document.body.style.overflow = "";
     };
   }, [lightboxIndex, project]);
+
+  useEffect(() => {
+    if (lightboxIndex !== null) return;
+    openerRef.current?.focus();
+  }, [lightboxIndex]);
 
   if (!project) return <Navigate to="/" replace />;
 
@@ -258,8 +286,11 @@ export default function CaseStudy() {
                 key={panel.title}
                 type="button"
                 layoutId={`panel-${project.slug}-${i}`}
-                onClick={() => setLightboxIndex(i)}
-                whileHover={{ y: -6 }}
+                onClick={(e) => {
+                  openerRef.current = e.currentTarget;
+                  setLightboxIndex(i);
+                }}
+                whileHover={finePointer ? { y: -6 } : undefined}
                 className="group overflow-hidden rounded-2xl border border-white/10 text-left transition-colors duration-300 hover:border-flare-cyan/40"
                 aria-label={`Expand: ${panel.title}`}
               >
@@ -308,15 +339,16 @@ export default function CaseStudy() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setLightboxIndex(null)}
-            className="fixed inset-0 z-[60] grid place-items-center bg-ink-950/85 p-4 backdrop-blur-md md:p-10"
+            className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-ink-950/85 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md md:p-10"
             role="dialog"
             aria-modal="true"
             aria-label={activePanel.title}
           >
             <motion.div
+              ref={lightboxRef}
               layoutId={`panel-${project.slug}-${lightboxIndex}`}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-4xl overflow-hidden rounded-3xl border border-white/15 bg-ink-900 shadow-2xl"
+              className="w-full max-w-4xl max-h-[min(100dvh-2rem,100%)] overflow-y-auto overflow-x-hidden rounded-3xl border border-white/15 bg-ink-900 shadow-2xl"
             >
               <PanelArt panel={activePanel} large />
               <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
@@ -332,7 +364,7 @@ export default function CaseStudy() {
                           project.gallery.length
                       )
                     }
-                    className="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-mist-300 transition-colors hover:border-flare-cyan/50 hover:text-mist-100"
+                    className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-mist-300 transition-colors hover:border-flare-cyan/50 hover:text-mist-100"
                     aria-label="Previous panel"
                   >
                     <ArrowLeft className="h-4 w-4" />
@@ -342,7 +374,7 @@ export default function CaseStudy() {
                     onClick={() =>
                       setLightboxIndex((lightboxIndex + 1) % project.gallery.length)
                     }
-                    className="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-mist-300 transition-colors hover:border-flare-cyan/50 hover:text-mist-100"
+                    className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-mist-300 transition-colors hover:border-flare-cyan/50 hover:text-mist-100"
                     aria-label="Next panel"
                   >
                     <ArrowRight className="h-4 w-4" />
@@ -351,7 +383,7 @@ export default function CaseStudy() {
                     type="button"
                     autoFocus
                     onClick={() => setLightboxIndex(null)}
-                    className="ml-1 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-mist-100 transition-colors hover:bg-white/20"
+                    className="ml-1 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-mist-100 transition-colors hover:bg-white/20"
                     aria-label="Close lightbox"
                   >
                     <X className="h-4 w-4" />

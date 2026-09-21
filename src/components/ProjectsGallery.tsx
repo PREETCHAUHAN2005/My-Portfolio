@@ -7,17 +7,19 @@ import type { Project, ProjectCategory } from "../data/projects";
 import ProjectCard from "./ProjectCard";
 import SectionHeading from "./SectionHeading";
 import { GitHubIcon } from "./icons";
+import { useFinePointer } from "../hooks/useFinePointer";
 
 type Filter = "All" | ProjectCategory;
 const filters: Filter[] = ["All", ...categories];
 
 /** Run-details panel (micro1 Cortex screenshot) reframed as a match report. */
 function FeaturedMatch({ project }: { project: Project }) {
+  const finePointer = useFinePointer();
   return (
     <motion.div
       initial={{ opacity: 0, y: 40, rotateX: 8 }}
       whileInView={{ opacity: 1, y: 0, rotateX: 3 }}
-      whileHover={{ rotateX: 0, rotateY: 0 }}
+      whileHover={finePointer ? { rotateX: 0, rotateY: 0 } : undefined}
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
       style={{ transformPerspective: 1400, rotateY: -2 }}
@@ -45,7 +47,7 @@ function FeaturedMatch({ project }: { project: Project }) {
       </div>
 
       {/* Stat tiles */}
-      <div className="grid grid-cols-2 gap-2 px-6 py-5 md:grid-cols-4 md:px-8">
+      <div className="grid grid-cols-2 gap-2 px-6 py-5 md:px-8 lg:grid-cols-4">
         {project.metrics.map((metric) => (
           <div key={metric.label} className="tile">
             <p className="hud text-[10px]">{metric.label}</p>
@@ -137,7 +139,7 @@ export default function ProjectsGallery() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActive(filter)}
-                className={`relative pb-1.5 font-mono text-xs uppercase tracking-[0.18em] transition-colors duration-300 ${
+                className={`relative inline-flex min-h-11 items-center px-1 pb-1.5 font-mono text-xs uppercase tracking-[0.18em] transition-colors duration-300 ${
                   isActive ? "text-mist-100" : "text-mist-500 hover:text-mist-300"
                 }`}
               >

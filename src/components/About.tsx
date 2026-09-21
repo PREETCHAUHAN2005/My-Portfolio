@@ -4,6 +4,7 @@ import type { Variants } from "framer-motion";
 import { journey, profile, stats, tierColors } from "../data/profile";
 import SectionHeading from "./SectionHeading";
 import RankProgress from "./RankProgress";
+import { useFinePointer } from "../hooks/useFinePointer";
 
 const listVariants: Variants = {
   hidden: {},
@@ -25,6 +26,7 @@ const itemVariants: Variants = {
  */
 function Portrait() {
   const [failed, setFailed] = useState(false);
+  const finePointer = useFinePointer();
 
   return (
     <motion.div
@@ -32,7 +34,7 @@ function Portrait() {
       whileInView={{ opacity: 1, scale: 1 }}
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ rotate: -1.5, scale: 1.02 }}
+      whileHover={finePointer ? { rotate: -1.5, scale: 1.02 } : undefined}
       className="relative mx-auto w-60 sm:w-72"
     >
       <div
@@ -63,7 +65,7 @@ function Portrait() {
           aria-hidden="true"
         />
       </div>
-      <span className="hud absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-ink-950/90 px-4 py-1.5 text-flare-cyan backdrop-blur">
+      <span className="hud absolute -bottom-3 left-1/2 max-w-[calc(100%+0.75rem)] -translate-x-1/2 rounded-full border border-white/10 bg-ink-950/90 px-3 py-1.5 text-center leading-tight text-flare-cyan backdrop-blur">
         PLAYER · {profile.name.toUpperCase()}
       </span>
     </motion.div>
@@ -72,10 +74,10 @@ function Portrait() {
 
 export default function About() {
   return (
-    <section id="about" className="relative scroll-mt-24 py-28">
+    <section id="about" className="relative scroll-mt-24 overflow-x-clip py-28">
       {/* Ambient warm glow */}
       <div
-        className="absolute left-1/2 top-0 h-[26rem] w-[40rem] -translate-x-1/2 rounded-full bg-flare-violet/[0.07] blur-[140px]"
+        className="absolute left-1/2 top-0 h-[26rem] w-[40rem] max-w-[100vw] -translate-x-1/2 rounded-full bg-flare-violet/[0.07] blur-[140px]"
         aria-hidden="true"
       />
 

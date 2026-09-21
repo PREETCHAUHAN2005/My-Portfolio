@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Decorative hover only on devices that can actually hover.
+   Touch taps must not stick in a :hover scale/border state. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 /* ----------------------------------------------- */
 /* Design tokens — micro1-inspired monochrome +    */
 /* BGMI amber/gold accents                          */
@@ -29,11 +39,12 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   @apply bg-ink-950 font-body text-mist-100 antialiased;
-  overflow-x: hidden;
 }
 
 /* Film grain over everything — the micro1 signature */
@@ -69,8 +80,10 @@ body::after {
   background: var(--color-ink-700);
   border-radius: 999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-flare-violet);
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-flare-violet);
+  }
 }
 
 /* ----------------------------------------------- */
@@ -78,7 +91,7 @@ body::after {
 /* ----------------------------------------------- */
 @layer components {
   .section-shell {
-    @apply mx-auto w-full max-w-6xl px-6 md:px-10;
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 md:px-10;
   }
 
   .glass {

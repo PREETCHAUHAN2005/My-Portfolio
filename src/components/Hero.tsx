@@ -52,7 +52,7 @@ function MountainScape({
       />
       {/* Sun haze at the horizon */}
       <div
-        className="absolute left-1/2 top-[58%] h-72 w-[42rem] -translate-x-1/2 rounded-full opacity-30 blur-[90px]"
+        className="absolute left-1/2 top-[58%] h-72 w-[42rem] max-w-[100vw] -translate-x-1/2 rounded-full opacity-30 blur-[90px]"
         style={{ background: "#d9a05e" }}
       />
       {/* Far ridge */}
@@ -104,16 +104,20 @@ export default function Hero() {
     target: ref,
     offset: ["start start", "end start"],
   });
-  const contentY = useTransform(scrollYProgress, [0, 1], [0, 120]);
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-  const farY = useTransform(scrollYProgress, [0, 1], [0, 70]);
-  const nearY = useTransform(scrollYProgress, [0, 1], [0, 130]);
+  const yEnd = prefersReducedMotion ? 0 : 120;
+  const fadeEnd = prefersReducedMotion ? 1 : 0;
+  const farEnd = prefersReducedMotion ? 0 : 70;
+  const nearEnd = prefersReducedMotion ? 0 : 130;
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, yEnd]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, fadeEnd]);
+  const farY = useTransform(scrollYProgress, [0, 1], [0, farEnd]);
+  const nearY = useTransform(scrollYProgress, [0, 1], [0, nearEnd]);
 
   return (
     <section
       ref={ref}
       id="home"
-      className="relative flex min-h-screen flex-col overflow-hidden"
+      className="relative flex min-h-dvh flex-col overflow-x-clip"
     >
       <MountainScape farY={farY} nearY={nearY} />
 
@@ -153,7 +157,7 @@ export default function Hero() {
       {/* Centered lobby content */}
       <motion.div
         style={{ y: contentY, opacity: contentOpacity }}
-        className="section-shell relative z-10 flex flex-1 flex-col items-center justify-center py-28 text-center"
+        className="section-shell relative z-10 flex flex-1 flex-col items-center justify-center py-20 text-center md:py-28"
       >
         <motion.div
           variants={containerVariants}
@@ -242,7 +246,7 @@ export default function Hero() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 2.2 }}
-        className="absolute bottom-7 left-1/2 z-10 -translate-x-1/2"
+        className="absolute bottom-[max(1.75rem,env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2"
         aria-hidden="true"
       >
         <motion.div

@@ -38,7 +38,7 @@ export default function Footer() {
               <li key={id}>
                 <Link
                   to={`/#${id}`}
-                  className="capitalize text-mist-300 transition-colors hover:text-mist-100"
+                  className="inline-flex min-h-11 items-center capitalize text-mist-300 transition-colors hover:text-mist-100"
                 >
                   {id}
                 </Link>
@@ -59,7 +59,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noreferrer noopener"
                 aria-label={label}
-                className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-mist-300 transition-all duration-300 hover:-translate-y-1 hover:border-flare-violet/60 hover:text-mist-100"
+                className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-mist-300 transition-all duration-300 hover:-translate-y-1 hover:border-flare-violet/60 hover:text-mist-100"
               >
                 <Icon className="h-4.5 w-4.5" />
               </a>
@@ -67,7 +67,7 @@ export default function Footer() {
           </div>
           <a
             href={`mailto:${profile.email}`}
-            className="mt-4 inline-flex items-center gap-2 text-sm text-mist-300 transition-colors hover:text-flare-cyan"
+            className="mt-4 inline-flex max-w-full items-center gap-2 break-all text-sm text-mist-300 transition-colors hover:text-flare-cyan"
           >
             <Mail className="h-4 w-4" aria-hidden="true" />
             {profile.email}

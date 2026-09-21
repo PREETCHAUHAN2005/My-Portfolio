@@ -5,6 +5,7 @@ import { Check, Loader2, Mail, MapPin, Send } from "lucide-react";
 import { profile } from "../data/profile";
 import SectionHeading from "./SectionHeading";
 import { GitHubIcon, LinkedInIcon, XIcon } from "./icons";
+import { useFinePointer } from "../hooks/useFinePointer";
 
 /**
  * Point this at your form backend when ready (e.g. Formspree:
@@ -59,6 +60,7 @@ function validate(values: FormValues): Partial<Record<FieldName, string>> {
 const initialValues: FormValues = { name: "", email: "", message: "" };
 
 export default function Contact() {
+  const finePointer = useFinePointer();
   const [values, setValues] = useState<FormValues>(initialValues);
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [status, setStatus] = useState<Status>("idle");
@@ -122,16 +124,16 @@ export default function Contact() {
   const inputClasses = (field: FieldName) => {
     const { showError, showValid } = fieldState(field);
     const base =
-      "w-full rounded-xl border bg-ink-900/80 px-4 py-3.5 text-sm text-mist-100 placeholder:text-mist-500 outline-none transition-colors duration-300 focus:border-flare-cyan/70";
+      "w-full rounded-xl border bg-ink-900/80 px-4 py-3.5 text-base text-mist-100 placeholder:text-mist-500 outline-none transition-colors duration-300 focus:border-flare-cyan/70";
     if (showError) return `${base} border-rose-500/60`;
     if (showValid) return `${base} border-emerald-400/50`;
     return `${base} border-white/10 hover:border-white/20`;
   };
 
   return (
-    <section id="contact" className="relative scroll-mt-24 py-28">
+    <section id="contact" className="relative scroll-mt-24 overflow-x-clip py-28">
       <div
-        className="absolute bottom-0 left-1/2 h-[24rem] w-[40rem] -translate-x-1/2 rounded-full bg-flare-cyan/10 blur-[140px]"
+        className="absolute bottom-0 left-1/2 h-[24rem] w-[40rem] max-w-[100vw] -translate-x-1/2 rounded-full bg-flare-cyan/10 blur-[140px]"
         aria-hidden="true"
       />
 
@@ -343,7 +345,9 @@ export default function Contact() {
                   <motion.button
                     type="submit"
                     disabled={status === "sending"}
-                    whileHover={status === "sending" ? undefined : { scale: 1.03 }}
+                    whileHover={
+                      status === "sending" || !finePointer ? undefined : { scale: 1.03 }
+                    }
                     whileTap={status === "sending" ? undefined : { scale: 0.97 }}
                     className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-full bg-mist-100 px-8 py-4 text-sm font-semibold text-ink-950 transition-opacity disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
                   >

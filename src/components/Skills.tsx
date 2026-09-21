@@ -3,6 +3,7 @@ import type { Variants } from "framer-motion";
 import { Crosshair } from "lucide-react";
 import { skillGroups } from "../data/profile";
 import SectionHeading from "./SectionHeading";
+import { useFinePointer } from "../hooks/useFinePointer";
 
 const gridVariants: Variants = {
   hidden: {},
@@ -34,6 +35,7 @@ const chipVariants: Variants = {
 };
 
 export default function Skills() {
+  const finePointer = useFinePointer();
   return (
     <section id="skills" className="relative scroll-mt-24 py-28">
       <div className="section-shell">
@@ -55,7 +57,7 @@ export default function Skills() {
             <motion.div
               key={group.title}
               variants={cardVariants}
-              whileHover={{ y: -6 }}
+              whileHover={finePointer ? { y: -6 } : undefined}
               className="group rounded-2xl border border-white/10 bg-ink-900/70 p-6 transition-colors duration-500 hover:border-flare-violet/40"
             >
               <p className="hud flex items-center gap-2">
@@ -77,7 +79,7 @@ export default function Skills() {
                   <motion.li
                     key={skill}
                     variants={chipVariants}
-                    whileHover={{ y: -3, scale: 1.06 }}
+                    whileHover={finePointer ? { y: -3, scale: 1.06 } : undefined}
                     className="chip cursor-default transition-colors duration-300 hover:border-flare-cyan/50 hover:text-mist-100"
                   >
                     {skill}
@@ -90,7 +92,7 @@ export default function Skills() {
           {/* Rank goal callout */}
           <motion.div
             variants={cardVariants}
-            whileHover={{ y: -6 }}
+            whileHover={finePointer ? { y: -6 } : undefined}
             className="relative overflow-hidden rounded-2xl border border-flare-violet/30 bg-gradient-to-br from-flare-violet/10 via-ink-900 to-ink-950 p-6"
           >
             <div className="bg-grid absolute inset-0 opacity-30" aria-hidden="true" />

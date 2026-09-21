@@ -18,9 +18,9 @@ export default function RankProgress() {
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       className="rounded-2xl border border-white/10 bg-ink-900/60 p-5"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="hud">RANK PROGRESSION</p>
-        <p className="hud flex items-center gap-1.5 text-flare-cyan">
+        <p className="hud flex min-w-0 items-center gap-1.5 text-flare-cyan">
           CURRENT
           <span aria-hidden="true">·</span>
           {current.tier}
@@ -51,7 +51,7 @@ export default function RankProgress() {
             const isCurrent = i === currentIndex;
             const hex = tierHex[stop.tier] ?? "#f4b860";
             return (
-              <li key={stop.season} className="flex flex-col items-center text-center">
+              <li key={stop.season} className="flex min-w-0 flex-1 flex-col items-center px-0.5 text-center">
                 <span className="relative grid h-4 w-4 place-items-center">
                   {isCurrent && !prefersReducedMotion && (
                     <motion.span
@@ -81,7 +81,7 @@ export default function RankProgress() {
                   />
                 </span>
                 <span
-                  className="mt-2.5 font-mono text-[10px] font-medium tracking-wider"
+                  className="mt-2.5 max-w-full truncate font-mono text-[9px] font-medium tracking-wider sm:text-[10px]"
                   style={{ color: hex }}
                 >
                   {stop.tier}

@@ -49,7 +49,7 @@ export default function ProjectCard({ project, index }: ProjectCardProps) {
 
         {/* Match summary — real numbers framed as combat stats */}
         <span
-          className="hidden shrink-0 items-stretch gap-5 border-l border-white/10 pl-6 sm:flex"
+          className="hidden shrink-0 items-stretch gap-5 border-l border-white/10 pl-6 md:flex"
           aria-label="Match stats"
         >
           {project.matchStats.map((stat, i) => (
