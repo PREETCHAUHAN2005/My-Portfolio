@@ -1,0 +1,39 @@
+name: Portfolio checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  portfolio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install isolated browser test tools
+        run: npm install --prefix "$RUNNER_TEMP/portfolio-qa" --no-audit --no-fund playwright-core@1.56.1 axe-core@4.10.3
+      - name: Check the production build in Chrome
+        env:
+          NODE_PATH: ${{ runner.temp }}/portfolio-qa/node_modules
+          CHROME_BIN: /usr/bin/google-chrome
+          SCREENSHOT_DIR: ${{ runner.temp }}/portfolio-screens
+        run: node tests/portfolio-smoke.cjs
+      - name: Keep desktop and mobile screenshots for review
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-viewports
+          path: ${{ runner.temp }}/portfolio-screens
+          if-no-files-found: ignore
+          retention-days: 3
+          compression-level: 0
