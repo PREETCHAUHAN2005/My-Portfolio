@@ -78,7 +78,7 @@ const omClaw: Project = {
   category: "Prompt engineering",
   period: "May 2026",
   summary: "A Slack assistant that looks up a team’s past discussions and can act on requests using GitHub and Notion tools.",
-  contribution: "I connected retrieved Slack messages, saved memories and the current conversation to the model. The system prompt tells the assistant when to search the workspace, read recent messages or call an external tool.",
+  contribution: "I built this Slack assistant with guidance from a Vizuara instructor and used Claude Code for parts of the implementation. I connected retrieved messages, saved memories and the current conversation to the model. The system prompt directs the assistant to the appropriate search or tool.",
   stack: ["TypeScript", "Slack Bolt", "GPT-4o", "ChromaDB", "MCP"],
   source: { label: "GitHub repository", href: omRepo },
   metrics: [

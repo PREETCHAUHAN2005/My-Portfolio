@@ -26,3 +26,7 @@ The production build runs TypeScript and Vite and writes a static SPA to `dist/`
 The featured figure compares both networks on the same 50 held-out images. Keep the training set separate when updating results. The prompt cards link to the exact source revisions used for their descriptions.
 
 The contact form opens a draft in the visitor’s email app. It requires no backend or environment variables. To enable the optional form backend, set `FORM_ENDPOINT` in [Contact](src/components/Contact.tsx) and add the endpoint origin to `connect-src` in both `vercel.json` and `public/_headers`.
+
+## Browser checks
+
+The pull-request workflow runs the production build and checks it in Chrome. It exercises keyboard navigation, the mobile menu, project filters, all six case-study routes, the classifier comparison and contact validation. It also checks horizontal overflow and runs axe accessibility rules on the homepage and classifier case study. External provider responses are logged separately. Desktop and mobile screenshots are retained with the workflow run for three days.
