@@ -32,19 +32,35 @@ async function navigate(page, label, id, mobile) {
   await page.waitForFunction((id) => location.hash === "#" + id && document.activeElement.id === id, id);
 }
 
+async function reportEvidenceAccess(page) {
+  // External providers can challenge CI traffic. Report their responses independently of UI assertions.
+  const urls = await page.locator(".resume-link, #prompts a[target], #work a[target], #skills a[target]")
+    .evaluateAll((links) => [...new Set(links.map((link) => link.href))]);
+  await Promise.all(urls.map(async (url) => {
+    try {
+      const response = await page.request.get(url, { timeout: 15000 });
+      const title = (await response.text()).match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
+      console.log("Evidence", response.status(), url, (title || "").trim().replace(/\s+/g, " ").slice(0,130));
+    } catch {
+      console.log("Evidence request unavailable", url);
+    }
+  }));
+}
+
 async function checkViewport(browser, viewport, mobile) {
   const page = await browser.newPage({ viewport, reducedMotion: "reduce", hasTouch: mobile });
   const runtimeErrors = [];
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
-  // Exercise the system-font fallbacks as well as CSS boxes when third-party requests are unavailable.
-  await page.route("https://fonts.googleapis.com/**", (route) => route.abort());
+  // The smallest layout is also exercised with web fonts unavailable below.
   await page.goto(origin);
   await page.getByRole("heading", { name: "Preet Chauhan." }).waitFor();
+  await page.evaluate(() => document.fonts.ready);
   await checkLayout(page);
   await checkAccessibility(page);
   assert.equal(await page.getByRole("link", { name: "Résumé", exact: true }).getAttribute("href"), sources.resume);
   assert.equal(await page.getByRole("link", { name: "Kaggle notebook", exact: true }).getAttribute("href"), sources.notebook);
 
+  if (!mobile) await reportEvidenceAccess(page);
   if (process.env.SCREENSHOT_DIR) {
     await mkdir(process.env.SCREENSHOT_DIR, { recursive: true });
     await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, viewport.width + "-home.png") });
@@ -61,7 +77,7 @@ async function checkViewport(browser, viewport, mobile) {
   assert.match(await page.locator(".score").innerText(), /72%/);
   assert.equal(await page.locator(".sample-grid .correct").count(), 36);
   await page.getByRole("link", { name: "Read the classifier case study" }).click();
-  await page.getByRole("heading", { name: "Cat Image Classifier", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Cat Image Classifier", exact: true, level: 1 }).waitFor();
   assert.match(await page.locator(".case-metrics").innerText(), /98\.6%/);
   await page.reload();
   await page.getByRole("heading", { name: "My contribution" }).waitFor();
@@ -129,6 +145,7 @@ async function main() {
     await checkViewport(browser, { width: 390, height: 844 }, true);
     for (const width of [320, 768, 1024]) {
       const page = await browser.newPage({ viewport: { width, height: 800 } });
+      if (width === 320) await page.route("https://fonts.googleapis.com/**", (route) => route.abort());
       await page.goto(origin, { waitUntil: "domcontentloaded" });
       await page.locator(".evaluation").waitFor();
       await checkLayout(page);
