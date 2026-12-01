@@ -96,6 +96,7 @@ export const promptProjects = [
   {
     project: annotateIQ,
     domain: "Payment risk",
+    instruction: "Assess the payment signals, recommend an action and cite the event features behind it.",
     purpose: "I designed specialist prompts so a reviewer can trace a risk label back to the event.",
     promptUrl: annotateRepo + "/blob/1f5919644164945caf78211463c4f1ed143cea30/src/lib/agents.ts#L64-L148",
     examples: [
@@ -107,6 +108,7 @@ export const promptProjects = [
   {
     project: omClaw,
     domain: "Slack assistant",
+    instruction: "Search indexed history for past discussions. Read live channel history when someone asks for the latest messages.",
     purpose: "I connected Slack history and external tools so the assistant could look up information for teammates.",
     promptUrl: omRepo + "/blob/9350adbba7eb1596762c865cd4540aaf4a398ba4/src/agents/agent.ts#L85-L115",
     examples: [

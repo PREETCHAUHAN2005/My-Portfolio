@@ -9,12 +9,11 @@ function TestResults() {
   const [selected, setSelected] = useState(0);
   const model = classifierTest.models[selected];
   const { size } = classifierTest;
-  const best = classifierTest.models[0];
 
   return (
     <details className="test-results">
       <summary>
-        <span><strong>{best.correct / size * 100}%</strong> held-out accuracy</span>
+        <span><strong>{model.correct / size * 100}%</strong> test accuracy · {model.label}</span>
         <span className="compare-cue">Compare models <ChevronDown size={15} aria-hidden="true" /></span>
       </summary>
       <div className="test-interior">
