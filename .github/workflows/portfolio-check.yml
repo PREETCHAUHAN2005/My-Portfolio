@@ -19,6 +19,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Report existing npm dependency advisories
+        continue-on-error: true
+        run: npm audit
       - run: npm run build
       - name: Install isolated browser test tools
         run: npm install --prefix "$RUNNER_TEMP/portfolio-qa" --no-audit --no-fund playwright-core@1.56.1 axe-core@4.10.3

@@ -69,7 +69,12 @@ export default function EvidenceFinder() {
     return () => document.removeEventListener("keydown", shortcut);
   }, []);
 
-  function handleArrows(event: ReactKeyboardEvent<HTMLDialogElement>) {
+  function handleKeys(event: ReactKeyboardEvent<HTMLDialogElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      dialog.current?.close();
+      return;
+    }
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     const links = Array.from(list.current?.querySelectorAll("a") ?? []);
     const fromInput = event.target === input.current;
@@ -87,7 +92,7 @@ export default function EvidenceFinder() {
         aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={openFinder}>
         <Search size={17} aria-hidden="true" /><span>Find work</span>
       </button>
-      <dialog className="finder" ref={dialog} aria-labelledby="finder-title" onKeyDown={handleArrows}
+      <dialog className="finder" ref={dialog} aria-labelledby="finder-title" onKeyDown={handleKeys}
         onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}>
         <div className="finder-sheet">
           <div className="finder-heading"><h2 id="finder-title">Find portfolio evidence</h2>

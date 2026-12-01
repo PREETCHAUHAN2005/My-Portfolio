@@ -122,7 +122,7 @@ async function checkFinder(page) {
   await input.fill("coursework");
   await finder.getByRole("link", { name: /Coursework & skills/ }).waitFor();
   await page.keyboard.press("Escape");
-  assert.equal(await finder.count(), 0);
+  await finder.waitFor({ state: "hidden" });
   assert.ok(await trigger.evaluate((el) => document.activeElement === el));
 }
 
