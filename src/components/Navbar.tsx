@@ -56,7 +56,7 @@ export default function Navbar() {
   return (
     <header className="site-header" ref={header}>
       <div className="shell header-bar">
-        <Link className="brand" to="/" aria-label="Preet Chauhan home"><span className="monogram" aria-hidden="true">pc.</span>{profile.name}</Link>
+        <Link className="brand" to="/" aria-label="Preet Chauhan home"><span className="monogram" aria-hidden="true">pc.</span><span className="brand-name">{profile.name}</span></Link>
         <button type="button" ref={toggle} className="menu-toggle" aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open} aria-controls="primary-navigation" onClick={() => setOpen(!open)}>
           {open ? <X size={21} /> : <Menu size={21} />}

@@ -13,8 +13,13 @@ const sources = {
 const slugs = ["cat-image-classifier", "annotateiq", "omclaw-bot", "stellaris-hackathon", "devtinder", "open-source"];
 
 async function checkLayout(page) {
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    "Page overflows horizontally at " + page.viewportSize().width + "px");
+  const overflow = await page.evaluate(() => {
+    if (document.documentElement.scrollWidth <= innerWidth) return [];
+    return ["document " + document.documentElement.scrollWidth + "px", ...Array.from(document.body.querySelectorAll("*")).filter((el) =>
+      el.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(el).position !== "fixed"
+    ).slice(0, 12).map((el) => el.tagName + "." + el.className + " (" + Math.round(el.getBoundingClientRect().right) + "px)")];
+  });
+  assert.deepEqual(overflow, [], "Horizontal overflow at " + page.viewportSize().width + "px: " + overflow.join(", "));
 }
 
 async function checkAccessibility(page) {
@@ -78,9 +83,11 @@ async function checkPixelLens(page, mobile) {
   await page.keyboard.press("Home");
   assert.equal(await slider.inputValue(), "0");
   const left = await checkReadout();
+  assert.equal(await page.getByText("Photograph", { exact: true }).isVisible(), false);
   await page.keyboard.press("End");
   assert.equal(await slider.inputValue(), "100");
   assert.notDeepEqual(await checkReadout(), left);
+  assert.equal(await page.getByText("64 × 64 input", { exact: true }).isVisible(), false);
   await page.keyboard.press("ArrowLeft");
   assert.equal(await slider.inputValue(), "99");
   await slider.scrollIntoViewIfNeeded();
@@ -258,7 +265,15 @@ async function main() {
       await checkLayout(page);
       await page.close();
     }
-    console.log("320px, 768px and 1024px intermediate and narrow layouts passed");
+    const fallback = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await fallback.route("**/chelsea.png", (route) => route.abort());
+    await fallback.goto(origin);
+    await fallback.getByText(/The interactive image is unavailable/).waitFor();
+    await fallback.locator(".test-results summary").click();
+    await fallback.getByRole("button", { name: "2 layers" }).click();
+    assert.match(await fallback.locator(".score").innerText(), /72%/);
+    await fallback.close();
+    console.log("320px, 768px and 1024px intermediate and narrow layouts passed, with the model comparison also usable when the image is blocked");
   } finally {
     if (browser) await browser.close();
     server.kill();

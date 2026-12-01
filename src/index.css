@@ -324,7 +324,7 @@ textarea { resize: vertical; }
   .footer-bar > span { width: 100%; }
 }
 @media (max-width: 22rem) {
-  .brand { font-size: .86rem; }
+  .brand-name { display: none; }
   .evaluation-plot { grid-template-columns: 1fr; }
   .sample-grid { max-width: 12rem; }
 }

@@ -21,8 +21,12 @@ export default function PixelLens() {
     const sample = () => {
       const context = surface.getContext("2d");
       if (!context || !photo.naturalWidth) { fail(); return; }
-      context.drawImage(photo, 0, 0, size, size);
-      setPixels(context.getImageData(0, 0, size, size).data);
+      try {
+        context.drawImage(photo, 0, 0, size, size);
+        setPixels(context.getImageData(0, 0, size, size).data);
+      } catch {
+        fail();
+      }
     };
     if (photo.complete) sample();
     else {
@@ -46,7 +50,10 @@ export default function PixelLens() {
           alt="Close-up of a tabby cat used to demonstrate image preprocessing" />
         <canvas ref={canvas} width={size} height={size} aria-hidden="true" hidden={!pixels} />
         {pixels && <>
-          <div className="lens-tags" aria-hidden="true"><span>Photograph</span><span>64 × 64 input</span></div>
+          <div className="lens-tags" aria-hidden="true">
+            <span className={split < 28 ? "invisible" : undefined}>Photograph</span>
+            <span className={split > 68 ? "invisible" : undefined}>64 × 64 input</span>
+          </div>
           <div className="lens-divider" aria-hidden="true"><span><ArrowLeftRight size={19} /></span></div>
           <input className="lens-range" type="range" min="0" max="100" value={split}
             aria-label="Compare the photograph with the 64 by 64 input" aria-describedby="lens-help"
