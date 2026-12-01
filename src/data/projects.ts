@@ -1,385 +1,170 @@
-export type ProjectCategory = "AI & Agents" | "Full Stack" | "Open Source";
+import { profile } from "./profile";
 
-export const categories: ProjectCategory[] = [
-  "AI & Agents",
-  "Full Stack",
-  "Open Source",
-];
-
-export interface ProjectMetric {
-  value: string;
-  label: string;
-}
-
-export interface CaseStudySection {
-  heading: string;
-  body: string[];
-}
-
-export interface GalleryPanel {
-  title: string;
-  caption: string;
-  gradient: string;
-}
-
-/** Compact BGMI match-summary stat shown on gallery rows (real numbers). */
-export interface MatchStat {
-  label: string;
-  value: string;
-}
+export const categories = ["Deep learning", "Prompt engineering", "Full stack", "Open source"] as const;
+export type Category = (typeof categories)[number];
+type Link = { label: string; href: string };
+type Note = { title: string; detail: string };
 
 export interface Project {
   slug: string;
   title: string;
-  tagline: string;
+  category: Category;
   period: string;
-  category: ProjectCategory;
-  featured: boolean;
-  /** BGMI-style match outcome, e.g. "WINNER WINNER" */
-  result: string;
-  /** BGMI-style match mode, e.g. "RANKED · SOLO" */
-  mode: string;
-  /** Two headline match stats (eliminations etc.) for the gallery row. */
-  matchStats: [MatchStat, MatchStat];
-  github: string;
+  summary: string;
+  contribution: string;
   stack: string[];
-  gradient: string;
-  summary: string[];
-  metrics: ProjectMetric[];
-  sections: CaseStudySection[];
-  gallery: GalleryPanel[];
+  source: Link;
+  metrics: { value: string; label: string }[];
+  notes: Note[];
 }
 
-export const projects: Project[] = [
+export const classifierTest = {
+  size: 50,
+  models: [
+    { label: "4 layers", name: "Four-layer network", correct: 40 },
+    { label: "2 layers", name: "Two-layer baseline", correct: 36 },
+  ],
+};
+
+export const classifier: Project = {
+  slug: "cat-image-classifier",
+  title: "Cat Image Classifier",
+  category: "Deep learning",
+  period: "Aug 2026",
+  summary: "A cat or a non-cat? I built logistic regression and dense neural networks from scratch to see what model depth changed on a small image dataset.",
+  contribution: "For this DeepLearning.AI coursework, I flattened and normalized 64 × 64 RGB images, then implemented forward propagation, backpropagation and gradient descent in NumPy. I compared both networks on the same 50 held-out images.",
+  stack: ["Python", "NumPy"],
+  source: { label: "Kaggle notebook", href: "https://www.kaggle.com/code/preetchauhan19/cat-classifier" },
+  metrics: [
+    { value: "80%", label: "Four-layer test accuracy on 50 images" },
+    { value: "72%", label: "Two-layer test accuracy on the same 50 images" },
+    { value: "98.6%", label: "Four-layer training accuracy on 209 images" },
+  ],
+  notes: [
+    { title: "Prepare the inputs", detail: "Flattening a 64 × 64 RGB image gives 12,288 input values. I normalized the pixels before passing them into the models." },
+    { title: "Compare the networks", detail: "The two-layer network got 36 of the 50 held-out images right. The four-layer network got 40 right, an eight-percentage-point improvement on this test set." },
+    { title: "Interpret the gap", detail: "The four-layer model scored 98.6% on 209 training images and 80% on the test images. With 50 test examples, each correct prediction changes test accuracy by two percentage points." },
+  ],
+};
+
+const github = profile.socials.github;
+const annotateRepo = github + "/AnnotateIQ";
+const omRepo = github + "/THE-OM-Bot---Slack";
+
+const annotateIQ: Project = {
+  slug: "annotateiq",
+  title: "AnnotateIQ",
+  category: "Prompt engineering",
+  period: "Aug – Oct 2026",
+  summary: "A payment-risk annotation tool that gives a reviewer a risk label, a proposed action and the event details behind them.",
+  contribution: "I designed prompts for nine agent roles and validated their outputs with Zod. I combined three samples from the fraud-reasoning agent with an adjudicator so disagreements and low-confidence cases could go to human review.",
+  stack: ["TypeScript", "Next.js", "Prisma", "Zod", "SSE"],
+  source: { label: "GitHub repository", href: annotateRepo },
+  metrics: [
+    { value: "9", label: "Agent roles across risk and failure jobs" },
+    { value: "3", label: "Samples from the fraud-reasoning agent" },
+    { value: "85%", label: "Configurable routing confidence threshold" },
+  ],
+  notes: [
+    { title: "Bound the question", detail: "The transaction specialist considers amount, time of day, payment method and history. It returns a risk level and entries naming each feature, observation and impact." },
+    { title: "Resolve disagreements", detail: "The reasoning prompt combines specialist signals into a label and action. The adjudicator checks the proposal before routing. A reviewer can inspect the evidence and resolve a disputed case." },
+    { title: "Evaluate predictions", detail: "I evaluated predictions on held-out IEEE-CIS fraud data using precision, recall, F1 and a confusion matrix. I used Fleiss’ kappa to measure agreement." },
+  ],
+};
+
+const omClaw: Project = {
+  slug: "omclaw-bot",
+  title: "OM Claw",
+  category: "Prompt engineering",
+  period: "May 2026",
+  summary: "A Slack assistant that looks up a team’s past discussions and can act on requests using GitHub and Notion tools.",
+  contribution: "I connected retrieved Slack messages, saved memories and the current conversation to the model. The system prompt tells the assistant when to search the workspace, read recent messages or call an external tool.",
+  stack: ["TypeScript", "Slack Bolt", "GPT-4o", "ChromaDB", "MCP"],
+  source: { label: "GitHub repository", href: omRepo },
+  metrics: [
+    { value: "GitHub + Notion", label: "External tool integrations via MCP" },
+    { value: "ChromaDB", label: "Semantic retrieval over indexed messages" },
+  ],
+  notes: [
+    { title: "Recall a decision", detail: "For a question about a past discussion, the prompt directs the model to search indexed Slack history. A request for the latest messages goes to live channel history." },
+    { title: "Choose a tool", detail: "A request to create a GitHub issue maps to the issue tool. When the GitHub username is missing, the instructions tell the assistant to ask for it." },
+    { title: "Carry context forward", detail: "The agent assembles retrieved Slack context, relevant user memories and the current conversation before asking the model to respond." },
+  ],
+};
+
+export const promptProjects = [
   {
-    slug: "omclaw-bot",
-    title: "THE OMCLAW BOT",
-    tagline:
-      "A production-grade AI agent that turns Slack into an autonomous operations hub.",
-    period: "May 2026",
-    category: "AI & Agents",
-    featured: true,
-    result: "WINNER WINNER",
-    mode: "RANKED · SOLO · FPP",
-    matchStats: [
-      { label: "ELIMS", value: "59" },
-      { label: "REFLEX", value: "<400ms" },
-    ],
-    github: "https://github.com/PREETCHAUHAN2005/THE-OM-Bot---Slack",
-    stack: [
-      "Node.js",
-      "TypeScript",
-      "Slack Bolt.js",
-      "GPT-4o",
-      "ChromaDB",
-      "mem0.ai",
-      "MCP",
-      "JSON-RPC",
-    ],
-    gradient: "from-violet-600 via-fuchsia-600 to-cyan-500",
-    summary: [
-      "OMCLAW is a production-grade AI agent for Slack that unifies RAG, persistent memory and 59 agentic tools — letting teams semantically retrieve their workspace history and autonomously execute cross-platform operations across GitHub and Notion.",
-      "One natural-language command can convert a Slack bug thread into a fully-formed GitHub issue. That's not a demo trick — it's the everyday workflow the system was architected for.",
-    ],
-    metrics: [
-      { value: "59", label: "agentic tools unified" },
-      { value: "<400ms", label: "vector search latency" },
-      { value: "254+", label: "documents indexed" },
-      { value: "47", label: "MCP tools across GitHub & Notion" },
-    ],
-    sections: [
-      {
-        heading: "The problem",
-        body: [
-          "Team knowledge dies in Slack scrollback. Decisions, bug reports and context get buried within days, and acting on them means alt-tabbing between Slack, GitHub and Notion, copy-pasting context by hand.",
-          "I wanted a single agent that could remember everything the workspace knows, retrieve it semantically, and then act on it across platforms — without a human stitching the tools together.",
-        ],
-      },
-      {
-        heading: "A 3-layer context assembly engine",
-        body: [
-          "Every GPT-4o prompt is enriched by three layers before it ever reaches the model. Layer one: long-term memories from mem0.ai — user preferences, GitHub handles, project context extracted asynchronously across sessions. Layer two: ChromaDB vector search over 254+ indexed workspace documents, returning semantic matches at sub-400ms latency. Layer three: live session context from the current conversation.",
-          "The result is an agent that answers like a teammate who was in the room, not a chatbot meeting you for the first time on every message.",
-        ],
-      },
-      {
-        heading: "Autonomy via Model Context Protocol",
-        body: [
-          "I integrated Anthropic's Model Context Protocol (MCP) to expose 47 external tools — 26 for GitHub and 21 for Notion — over JSON-RPC stdio. Combined with 12 native tools, the agent commands 59 operations in total.",
-          "This enables genuinely autonomous workflows: 'turn this thread into an issue' resolves the repo, drafts the title and body from thread context, applies labels and returns the link — a single natural-language command replacing a five-tab ritual.",
-        ],
-      },
-      {
-        heading: "Memory that outlives the session",
-        body: [
-          "A background RAG indexing engine re-indexes the workspace on 60-minute intervals, so retrieval never goes stale. In parallel, a cross-session persistent memory pipeline asynchronously extracts user preferences, GitHub handles and project context, then resurfaces them in future conversations.",
-          "Ask it about a deployment discussed three weeks ago and it responds with the thread, the decision, and who owns the follow-up.",
-        ],
-      },
-    ],
-    gallery: [
-      {
-        title: "Context Assembly Engine",
-        caption:
-          "Three layers — mem0.ai memories, ChromaDB retrieval, live session state — fused into every prompt.",
-        gradient: "from-violet-600/80 to-fuchsia-500/60",
-      },
-      {
-        title: "MCP Tool Bridge",
-        caption:
-          "47 GitHub & Notion tools exposed over JSON-RPC stdio via Model Context Protocol.",
-        gradient: "from-fuchsia-600/80 to-pink-500/60",
-      },
-      {
-        title: "RAG Indexing Loop",
-        caption:
-          "Background engine re-indexes 254+ documents every 60 minutes for always-fresh retrieval.",
-        gradient: "from-cyan-500/80 to-violet-600/60",
-      },
-      {
-        title: "Persistent Memory Pipeline",
-        caption:
-          "Asynchronous extraction of preferences and project context that survives across sessions.",
-        gradient: "from-indigo-600/80 to-cyan-500/60",
-      },
-    ],
+    project: annotateIQ,
+    domain: "Payment risk",
+    instruction: "Assess the payment signals, recommend an action and cite the event features behind it.",
+    purpose: "I designed specialist prompts so a reviewer can trace a risk label back to a transaction, device or behavioral signal.",
+    promptUrl: annotateRepo + "/blob/1f5919644164945caf78211463c4f1ed143cea30/src/lib/agents.ts#L64-L148",
   },
+  {
+    project: omClaw,
+    domain: "Slack assistant",
+    instruction: "Search indexed history for past discussions. Read live channel history when someone asks for the latest messages.",
+    purpose: "I used these routing instructions to help the assistant choose the right source for a teammate’s question.",
+    promptUrl: omRepo + "/blob/9350adbba7eb1596762c865cd4540aaf4a398ba4/src/agents/agent.ts#L85-L115",
+  },
+];
+
+export const projects: Project[] = [
+  classifier,
+  annotateIQ,
+  omClaw,
   {
     slug: "stellaris-hackathon",
     title: "Stellaris Hackathon Website",
-    tagline:
-      "The full-stack platform behind a 24-hour hackathon — built for hundreds of concurrent participants.",
+    category: "Full stack",
     period: "Mar 2026",
-    category: "Full Stack",
-    featured: false,
-    result: "TOP 2",
-    mode: "RANKED · SQUAD",
-    matchStats: [
-      { label: "SPEED", value: "+93%" },
-      { label: "SQUAD", value: "100s" },
-    ],
-    github: "https://github.com/PREETCHAUHAN2005/StellarisHackathonWebsite",
-    stack: [
-      "MongoDB",
-      "Express.js",
-      "React",
-      "Node.js",
-      "WebSockets",
-      "Framer Motion",
-      "Tailwind CSS",
-      "Bun",
-    ],
-    gradient: "from-cyan-500 via-sky-600 to-indigo-600",
-    summary: [
-      "The official platform for the 24-hour Stellaris hackathon: registrations, live announcements and event flow for hundreds of concurrent participants — with zero room for downtime once the clock started.",
-      "The headline engineering win: MongoDB aggregation pipelines optimised from 3 seconds to 200 milliseconds — a 93% improvement that kept the site instant under peak event load.",
-    ],
-    metrics: [
-      { value: "93%", label: "query time reduction" },
-      { value: "3s → 200ms", label: "aggregation pipeline speed-up" },
-      { value: "100s", label: "of concurrent participants" },
-      { value: "24h", label: "live event window" },
-    ],
-    sections: [
-      {
-        heading: "The brief",
-        body: [
-          "A hackathon website has a brutal traffic profile: near-zero for weeks, then hundreds of participants hitting it simultaneously the moment registrations open — and again every time an announcement drops during the 24-hour event.",
-          "It had to look spectacular (this is a hackathon's first impression), stay responsive on every device, and never buckle mid-event.",
-        ],
-      },
-      {
-        heading: "The 93% query win",
-        body: [
-          "Leaderboards and registration views leaned on MongoDB aggregations that initially took ~3 seconds under load. I restructured the pipelines — pushing $match stages first to shrink working sets, adding compound indexes aligned with sort order, and flattening redundant $lookup stages.",
-          "The same views now resolve in ~200ms: a 93% improvement, measured under realistic event load rather than an empty dev database.",
-        ],
-      },
-      {
-        heading: "Real-time by default",
-        body: [
-          "Announcements, schedule changes and status updates flow over WebSockets, so every participant's screen updates the moment organisers hit send — no refresh-spamming during a time-boxed event where minutes matter.",
-        ],
-      },
-      {
-        heading: "Designed for the crowd",
-        body: [
-          "The UI is fully responsive Tailwind CSS with Framer Motion transitions, tuned to stay smooth on mid-range phones — because most participants check schedules from their pocket, not a laptop. Bun kept local iteration fast enough to redesign sections between classes.",
-        ],
-      },
-    ],
-    gallery: [
-      {
-        title: "Aggregation Pipeline Surgery",
-        caption: "$match-first restructuring and compound indexes: 3s → 200ms.",
-        gradient: "from-cyan-500/80 to-sky-600/60",
-      },
-      {
-        title: "Live Announcement Feed",
-        caption: "WebSocket-driven updates pushed to every participant instantly.",
-        gradient: "from-sky-600/80 to-indigo-600/60",
-      },
-      {
-        title: "Responsive Event UI",
-        caption: "Tailwind + Framer Motion, tuned for mid-range phones under load.",
-        gradient: "from-indigo-600/80 to-cyan-500/60",
-      },
+    summary: "A full-stack website my team built for a 24-hour hackathon.",
+    contribution: "I co-developed the event website and optimized a MongoDB aggregation pipeline. Query time fell from three seconds to 200 milliseconds.",
+    stack: ["MongoDB", "Express", "React", "Node.js", "WebSockets"],
+    source: { label: "GitHub repository", href: github + "/StellarisHackathonWebsite" },
+    metrics: [{ value: "3 s → 200 ms", label: "Aggregation query time" }, { value: "93%", label: "Reduction in query time" }],
+    notes: [
+      { title: "Team delivery", detail: "We built the full-stack website for the 24-hour Stellaris event. The project combined a MERN application with WebSockets." },
+      { title: "My contribution", detail: "I optimized the MongoDB aggregation pipeline. The recorded timings compare the query before and after that change." },
     ],
   },
   {
     slug: "devtinder",
     title: "DevTinder",
-    tagline:
-      "A developer-first social platform that brings matchmaking to the tech world.",
-    period: "2025",
-    category: "Full Stack",
-    featured: false,
-    result: "TOP 5",
-    mode: "CLASSIC · SOLO",
-    matchStats: [
-      { label: "BUILD", value: "SOLO" },
-      { label: "COMBAT", value: "LIVE" },
-    ],
-    github: "https://github.com/PREETCHAUHAN2005/Dev-Tinder-",
-    stack: [
-      "React.js",
-      "Redux",
-      "Node.js",
-      "Express.js",
-      "MongoDB",
-      "Mongoose",
-      "Socket.io",
-      "JWT",
-      "Tailwind CSS",
-    ],
-    gradient: "from-pink-500 via-rose-500 to-violet-600",
-    summary: [
-      "DevTinder brings the magic of matchmaking to the tech world. Junior devs find mentors, senior engineers give back, and like-minded peers connect to collaborate on side projects — through a swipe-style interface developers instantly understand.",
-      "Built end-to-end solo: schema design, JWT auth, the request/accept matching state machine, real-time chat over Socket.io, and a Redux-driven React frontend.",
-    ],
-    metrics: [
-      { value: "E2E", label: "designed & built solo, full stack" },
-      { value: "JWT", label: "stateless auth with httpOnly cookies" },
-      { value: "Live", label: "real-time chat over Socket.io" },
-      { value: "REST", label: "clean, versioned Express API" },
-    ],
-    sections: [
-      {
-        heading: "Why DevTinder",
-        body: [
-          "Finding people to build with is weirdly hard. LinkedIn is too formal, Discord too chaotic. DevTinder bridges the gap: a swipe-style feed of developers where mutual interest becomes a connection — whether you're a junior looking for a mentor or a senior wanting to give back.",
-        ],
-      },
-      {
-        heading: "The matching state machine",
-        body: [
-          "Every connection request moves through an explicit state machine — interested, ignored, accepted, rejected — enforced at the API layer with Mongoose schema validation. Feed queries exclude anyone you've already acted on, using indexed compound queries to keep the feed fast as the user base grows.",
-        ],
-      },
-      {
-        heading: "Auth done properly",
-        body: [
-          "JWT authentication with httpOnly cookies, bcrypt-hashed passwords and middleware-guarded routes. Profile edits are whitelisted field-by-field so a crafted request can't touch protected data — small details that separate a course project from a production mindset.",
-        ],
-      },
-      {
-        heading: "Real-time chat",
-        body: [
-          "Once two developers match, Socket.io opens a private room keyed to the connection. Messages persist to MongoDB so conversations survive refreshes, while the Redux store keeps the UI in sync across tabs.",
-        ],
-      },
-    ],
-    gallery: [
-      {
-        title: "Swipe Feed",
-        caption: "Indexed compound queries keep the developer feed instant.",
-        gradient: "from-pink-500/80 to-rose-500/60",
-      },
-      {
-        title: "Match State Machine",
-        caption: "interested → accepted, enforced at the API layer.",
-        gradient: "from-rose-500/80 to-violet-600/60",
-      },
-      {
-        title: "Private Chat Rooms",
-        caption: "Socket.io rooms per connection, persisted to MongoDB.",
-        gradient: "from-violet-600/80 to-pink-500/60",
-      },
+    category: "Full stack",
+    period: "Jan 2025",
+    summary: "A platform where developers can discover peers, connect and share experiences.",
+    contribution: "I built the MERN application and added caching to its Express API. Across an API with 75+ endpoints, the caching work reduced database queries by 60%.",
+    stack: ["MongoDB", "Express", "React", "Node.js"],
+    source: { label: "GitHub repository", href: github + "/Dev-Tinder-" },
+    metrics: [{ value: "60%", label: "Reduction in database queries" }, { value: "75+", label: "Endpoints in the Express API" }],
+    notes: [
+      { title: "Developer connections", detail: "A developer can discover profiles, send a connection request and chat with a connection." },
+      { title: "Database traffic", detail: "I added caching to reduce repeated reads. The reported reduction measures the number of database queries." },
     ],
   },
   {
     slug: "open-source",
     title: "Open Source Contributions",
-    tagline:
-      "Fixing critical bugs in React libraries and Node.js packages used by thousands.",
-    period: "2024 — Present",
-    category: "Open Source",
-    featured: false,
-    result: "SEASON ONGOING",
-    mode: "SQUAD · GLOBAL",
-    matchStats: [
-      { label: "ELIMS", value: "10+" },
-      { label: "REACH", value: "5K+" },
-    ],
-    github: "https://github.com/PREETCHAUHAN2005",
-    stack: ["React", "JavaScript", "Node.js", "Testing", "SOLID", "Clean Code"],
-    gradient: "from-emerald-500 via-teal-500 to-cyan-500",
-    summary: [
-      "I'm an active contributor to 5+ open-source projects, including popular React component libraries and Node.js packages. 10+ merged pull requests fixing critical bugs for projects with 5K+ downloads.",
-      "Recognised Hacktoberfest 2025 contributor — with every PR held to SOLID principles and clean-code practice, because open source is where your code quality is public record.",
-    ],
-    metrics: [
-      { value: "5+", label: "projects contributed to" },
-      { value: "10+", label: "pull requests merged" },
-      { value: "5K+", label: "downloads on impacted packages" },
-      { value: "2025", label: "recognised Hacktoberfest contributor" },
-    ],
-    sections: [
-      {
-        heading: "Why open source",
-        body: [
-          "Reading production codebases written by hundreds of strangers is the fastest education in software engineering that exists. Every contribution forces you to understand someone else's architecture before you touch it — the exact opposite of greenfield comfort.",
-        ],
-      },
-      {
-        heading: "What I contribute",
-        body: [
-          "My merged PRs span React component libraries and Node.js packages: critical bug fixes, test coverage for edge cases maintainers hadn't hit yet, and refactors that respect the project's existing idioms rather than imposing mine.",
-          "Fixing a bug in a package with 5K+ downloads teaches a kind of care no side project can — real users hit your mistakes within hours.",
-        ],
-      },
-      {
-        heading: "How I work",
-        body: [
-          "Read the contributing guide first. Reproduce before claiming. Write the test that fails, then the fix that passes. Keep PRs small enough to review in one sitting. SOLID principles and clean code aren't buzzwords in a public repo — they're the difference between merged and closed.",
-        ],
-      },
-    ],
-    gallery: [
-      {
-        title: "Critical Bug Fixes",
-        caption: "10+ merged PRs across React and Node.js ecosystems.",
-        gradient: "from-emerald-500/80 to-teal-500/60",
-      },
-      {
-        title: "Hacktoberfest 2025",
-        caption: "Recognised contributor, quality-first submissions.",
-        gradient: "from-teal-500/80 to-cyan-500/60",
-      },
-      {
-        title: "Tests First",
-        caption: "Every fix ships with the failing test that proves it.",
-        gradient: "from-cyan-500/80 to-emerald-500/60",
-      },
+    category: "Open source",
+    period: "Including Hacktoberfest 2025",
+    summary: "Contributions to React component libraries and Node.js packages.",
+    contribution: "I authored 10+ merged pull requests across 5+ open-source projects and participated in Hacktoberfest 2025.",
+    stack: ["React", "Node.js", "Git", "GitHub"],
+    source: { label: "GitHub profile", href: github },
+    metrics: [{ value: "10+", label: "Merged pull requests" }, { value: "5+", label: "Open-source projects" }],
+    notes: [
+      { title: "Code contributions", detail: "My merged work spans React component libraries and Node.js packages." },
+      { title: "Community", detail: "I took part in Hacktoberfest 2025 and received Top Contributor recognition at Open Source Week." },
     ],
   },
 ];
 
-export function getProject(slug: string): Project | undefined {
-  return projects.find((p) => p.slug === slug);
+export function getProject(slug: string) {
+  return projects.find((project) => project.slug === slug);
 }
 
-export function getNextProject(slug: string): Project {
-  const index = projects.findIndex((p) => p.slug === slug);
+export function getNextProject(slug: string) {
+  const index = projects.findIndex((project) => project.slug === slug);
   return projects[(index + 1) % projects.length];
 }
