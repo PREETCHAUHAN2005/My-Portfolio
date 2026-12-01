@@ -47,29 +47,134 @@ async function reportEvidenceAccess(page) {
   }));
 }
 
+async function screenshot(page, name) {
+  if (!process.env.SCREENSHOT_DIR) return;
+  await mkdir(process.env.SCREENSHOT_DIR, { recursive: true });
+  await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, page.viewportSize().width + "-" + name + ".png") });
+}
+
+async function checkPixelLens(page, mobile) {
+  const slider = page.getByRole("slider", { name: /Compare the photograph/ });
+  await slider.waitFor();
+  const photo = page.locator(".lens-stage img");
+  assert.equal(await photo.evaluate((element) => element.naturalWidth), 451);
+  async function checkReadout() {
+    const expected = await photo.evaluate((element) => {
+      const source = document.createElement("canvas");
+      source.width = source.height = 64;
+      const context = source.getContext("2d");
+      context.drawImage(element, 0, 0, 64, 64);
+      const pct = Number(document.querySelector(".lens-range").value);
+      const column = Math.min(63, Math.floor(pct * 64 / 100));
+      const data = context.getImageData(column, 32, 1, 1).data;
+      return { column, rgb: Array.from(data).slice(0, 3).map((v) => (v / 255).toFixed(2)) };
+    });
+    assert.deepEqual(await page.locator(".lens-readout dd").allTextContents(), expected.rgb);
+    assert.equal(await page.locator(".pixel-coordinate").innerText(), "Pixel (" + expected.column + ", 32)");
+    return expected.rgb;
+  }
+  await checkReadout();
+  await slider.focus();
+  await page.keyboard.press("Home");
+  assert.equal(await slider.inputValue(), "0");
+  const left = await checkReadout();
+  await page.keyboard.press("End");
+  assert.equal(await slider.inputValue(), "100");
+  assert.notDeepEqual(await checkReadout(), left);
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await slider.inputValue(), "99");
+  await slider.scrollIntoViewIfNeeded();
+  const bounds = await slider.boundingBox();
+  const x = Math.round(bounds.x + bounds.width * .25);
+  const y = Math.round(bounds.y + bounds.height * .5);
+  if (mobile) await page.touchscreen.tap(x, y);
+  else {
+    await page.mouse.move(bounds.x + bounds.width * .7, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.up();
+  }
+  const value = Number(await slider.inputValue());
+  assert.ok(value >= 23 && value <= 27, "Pointer/touch changed divider to " + value);
+  await checkReadout();
+}
+
+async function checkFinder(page) {
+  const trigger = page.getByRole("button", { name: "Find portfolio evidence" });
+  await trigger.click();
+  const finder = page.getByRole("dialog", { name: "Find portfolio evidence" });
+  const input = finder.getByRole("searchbox");
+  assert.ok(await input.evaluate((el) => document.activeElement === el));
+  await input.fill("no-such-portfolio-entry");
+  assert.equal(await finder.getByRole("link").count(), 0);
+  await input.fill("deepfake");
+  const role = finder.getByRole("link", { name: /XproAI at Xproguard/ });
+  await role.waitFor();
+  await checkAccessibility(page);
+  await screenshot(page, "evidence-search");
+  await input.press("ArrowDown");
+  assert.ok(await role.evaluate((el) => document.activeElement === el));
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => location.hash === "#about" && document.activeElement.id === "about");
+  await trigger.focus();
+  await page.keyboard.press("Control+k");
+  assert.equal(await input.inputValue(), "");
+  await input.fill("coursework");
+  await finder.getByRole("link", { name: /Coursework & skills/ }).waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await finder.count(), 0);
+  assert.ok(await trigger.evaluate((el) => document.activeElement === el));
+}
+
+async function checkPrompts(page) {
+  const risk = page.getByRole("article", { name: "AnnotateIQ" });
+  for (const [label, field] of [["Device", "device_risk"], ["Behavior", "behavioral_pattern"], ["Transaction", "transaction_risk"]]) {
+    const button = risk.getByRole("button", { name: label });
+    await button.focus();
+    await page.keyboard.press("Space");
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    assert.equal(await risk.locator(".trace-output code").innerText(), field);
+  }
+  const slack = page.getByRole("article", { name: "OM Claw" });
+  for (const [label, tool] of [["Latest messages", "get_channel_history"], ["Find a doc", "notion_search"], ["Past decision", "search_knowledge_base"]]) {
+    await slack.getByRole("button", { name: label }).click();
+    assert.equal(await slack.locator(".trace-output code").innerText(), tool);
+  }
+  await page.locator("#prompts").evaluate((el) => el.scrollIntoView());
+  await screenshot(page, "prompt-projects");
+}
+
 async function checkViewport(browser, viewport, mobile) {
-  const page = await browser.newPage({ viewport, reducedMotion: "reduce", hasTouch: mobile });
+  const page = await browser.newPage({ viewport, reducedMotion: "reduce", hasTouch: mobile, isMobile: mobile, deviceScaleFactor: mobile ? 2 : 1 });
   const runtimeErrors = [];
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
   // The smallest layout is also exercised with web fonts unavailable below.
   await page.goto(origin);
   await page.getByRole("heading", { name: "Preet Chauhan." }).waitFor();
   await page.evaluate(() => document.fonts.ready);
+  await page.getByRole("slider", { name: /Compare the photograph/ }).waitFor();
+  const firstScreen = await page.evaluate(() => ({
+    role: document.querySelector(".hero-experience").getBoundingClientRect().bottom,
+    cta: document.querySelector(".hero-copy .primary").getBoundingClientRect().bottom,
+    image: document.querySelector(".lens-stage").getBoundingClientRect().top,
+    height: innerHeight,
+  }));
+  assert.ok(firstScreen.role <= firstScreen.height && firstScreen.cta <= firstScreen.height && firstScreen.image + 80 <= firstScreen.height,
+    "Internship contribution, case-study link and photograph appear on the first screen " + JSON.stringify(firstScreen));
   await checkLayout(page);
   await checkAccessibility(page);
   assert.equal(await page.getByRole("link", { name: "Résumé", exact: true }).getAttribute("href"), sources.resume);
   assert.equal(await page.getByRole("link", { name: "Kaggle notebook", exact: true }).getAttribute("href"), sources.notebook);
 
   if (!mobile) await reportEvidenceAccess(page);
-  if (process.env.SCREENSHOT_DIR) {
-    await mkdir(process.env.SCREENSHOT_DIR, { recursive: true });
-    await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, viewport.width + "-home.png") });
-  }
+  await screenshot(page, "home");
   await page.keyboard.press("Tab");
   assert.equal(await page.locator(":focus").innerText(), "Skip to content");
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.activeElement.id === "main");
 
+  await checkPixelLens(page, mobile);
+  await page.locator(".test-results summary").click();
   const compare = page.getByRole("group", { name: "Compare classifier models" });
   assert.equal(await page.locator(".sample-grid .correct").count(), 40);
   await compare.getByRole("button", { name: "2 layers" }).focus();
@@ -102,7 +207,9 @@ async function checkViewport(browser, viewport, mobile) {
     await page.keyboard.press("Escape");
     assert.equal(await open.evaluate((el) => el === document.activeElement), true);
   }
+  await checkFinder(page);
   await navigate(page, "Prompts", "prompts", mobile);
+  await checkPrompts(page);
   assert.equal(await page.locator("#prompts article").count(), 2);
   assert.match(await page.getByRole("link", { name: "Read the prompt source for AnnotateIQ" }).getAttribute("href"), /src\/lib\/agents\.ts#L64-L148$/);
   assert.match(await page.getByRole("link", { name: "Read the prompt source for OM Claw" }).getAttribute("href"), /src\/agents\/agent\.ts#L85-L115$/);
@@ -126,7 +233,7 @@ async function checkViewport(browser, viewport, mobile) {
     await checkLayout(page);
   }
   assert.deepEqual(runtimeErrors, []);
-  console.log(viewport.width + " × " + viewport.height + ": navigation, evidence links, six deep links, keyboard, dialog, contact validation, overflow and axe checks passed");
+  console.log(viewport.width + " × " + viewport.height + ": first-screen evidence, pixel samples, touch/pointer and keyboard comparison, six prompt scenarios, evidence search, six deep links, contact, overflow and axe checks passed");
   await page.close();
 }
 
@@ -147,7 +254,7 @@ async function main() {
       const page = await browser.newPage({ viewport: { width, height: 800 } });
       if (width === 320) await page.route("https://fonts.googleapis.com/**", (route) => route.abort());
       await page.goto(origin, { waitUntil: "domcontentloaded" });
-      await page.locator(".evaluation").waitFor();
+      await page.getByRole("slider").waitFor();
       await checkLayout(page);
       await page.close();
     }

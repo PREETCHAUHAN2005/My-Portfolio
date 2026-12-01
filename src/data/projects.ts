@@ -96,16 +96,24 @@ export const promptProjects = [
   {
     project: annotateIQ,
     domain: "Payment risk",
-    instruction: "Assess the payment signals, recommend an action and cite the event features behind it.",
-    purpose: "I designed specialist prompts so a reviewer can trace a risk label back to a transaction, device or behavioral signal.",
+    purpose: "I designed specialist prompts so a reviewer can trace a risk label back to the event.",
     promptUrl: annotateRepo + "/blob/1f5919644164945caf78211463c4f1ed143cea30/src/lib/agents.ts#L64-L148",
+    examples: [
+      { label: "Transaction", question: "What makes this payment unusual?", instruction: "The transaction analyst examines the amount, time, payment method and history. Each observation must name its feature and impact.", output: "transaction_risk", detail: "Risk level + supporting observations" },
+      { label: "Behavior", question: "Do these attempts form a pattern?", instruction: "The behavioral analyst checks velocity, account age, failed attempts and refunds. It names a pattern and returns the observations behind it.", output: "behavioral_pattern", detail: "Pattern + supporting observations" },
+      { label: "Device", question: "What does the device evidence show?", instruction: "The device analyst checks device reuse, unusual device types and mismatches between IP, billing or shipping information.", output: "device_risk", detail: "Device risk + supporting observations" },
+    ],
   },
   {
     project: omClaw,
     domain: "Slack assistant",
-    instruction: "Search indexed history for past discussions. Read live channel history when someone asks for the latest messages.",
-    purpose: "I used these routing instructions to help the assistant choose the right source for a teammate’s question.",
+    purpose: "I connected Slack history and external tools so the assistant could look up information for teammates.",
     promptUrl: omRepo + "/blob/9350adbba7eb1596762c865cd4540aaf4a398ba4/src/agents/agent.ts#L85-L115",
+    examples: [
+      { label: "Past decision", question: "What did we decide about the release last month?", instruction: "A question about an earlier discussion sends the assistant to the indexed Slack knowledge base.", output: "search_knowledge_base", detail: "Search indexed conversations" },
+      { label: "Latest messages", question: "What’s new in this channel today?", instruction: "A request for recent messages sends the assistant to live channel history.", output: "get_channel_history", detail: "Read recent Slack messages" },
+      { label: "Find a doc", question: "Where’s the release checklist in Notion?", instruction: "Naming a Notion document directs the assistant to search the workspace for a matching page.", output: "notion_search", detail: "Look up a Notion page" },
+    ],
   },
 ];
 

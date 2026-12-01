@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FileText, Menu, X } from "lucide-react";
+import EvidenceFinder from "./EvidenceFinder";
 import { navigation, profile } from "../data/profile";
 
 export default function Navbar() {
@@ -66,6 +67,7 @@ export default function Navbar() {
               aria-current={active === id ? "location" : undefined}>{label}</Link>
           ))}
         </nav>
+        <EvidenceFinder />
         <a className="resume-link" href={profile.resume} target="_blank" rel="noopener noreferrer"><FileText size={16} aria-hidden="true" />Résumé</a>
       </div>
     </header>
