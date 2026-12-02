@@ -1,45 +1,36 @@
-# Preet Chauhan — Portfolio
+# Preet Chauhan — Machine Learning Portfolio
 
-A dark, premium portfolio built with **React 19 + TypeScript + Vite + Tailwind CSS v4 + Framer Motion**.
+A React and TypeScript portfolio featuring a NumPy classifier, applied ML experience, prompt source code and full-stack case studies.
 
-## Run it
+## Run locally
 
 ```bash
-npm install
-npm run dev      # local dev server
-npm run build    # type-check + production build → dist/
-npm run preview  # serve the production build locally
+npm ci
+npm run dev
+npm run build
+npm run preview
 ```
 
-## Customize
+The production build runs TypeScript and Vite and writes a static SPA to `dist/`. Vercel uses the existing catch-all rewrite for direct links to `/work/:slug`. Netlify uses `public/_redirects`.
 
-| What | Where |
+## Update the portfolio
+
+| Content | Location |
 | --- | --- |
-| Name, roles, bio, socials, email, journey timeline, skills | [src/data/profile.ts](src/data/profile.ts) |
-| Projects, case-study copy, metrics, gallery panels | [src/data/projects.ts](src/data/projects.ts) |
-| Colors, fonts, design tokens | `@theme` block in [src/index.css](src/index.css) |
-| Profile photo | Drop your photo at `public/portrait.jpg` (square works best). Until then a gradient monogram is shown automatically. |
-| Contact form backend | Set `FORM_ENDPOINT` in [src/components/Contact.tsx](src/components/Contact.tsx) (e.g. a Formspree URL). While empty, the form simulates a successful send. |
+| Résumé, social links, courses and certificates | [Profile](src/data/profile.ts) |
+| Project copy, evidence links, evaluation counts and prompt examples | [Projects](src/data/projects.ts) |
+| Experience and education | [Experience](src/components/About.tsx) |
+| Ordered evidence search and shortcuts | [Evidence finder](src/components/EvidenceFinder.tsx) |
+| Interactive image preprocessing | [Pixel lens](src/components/PixelLens.tsx) |
+| Typography, colors and responsive layouts | [Styles](src/index.css) |
+| Profile photo | [Portrait](public/portrait.jpg) |
 
-## Deploy
+The homepage downsamples a bundled reference photograph to 64 × 64 in a browser canvas. The divider reads a pixel on row 32, and the readout divides its RGB channels by 255. [Chelsea the cat](https://scikit-image.org/docs/0.24.x/api/skimage.data.html#skimage.data.chelsea) is a CC0 photograph by Stefan van der Walt, distributed with scikit-image. The notebook’s separate test set supplies the model comparison. Keep the 50 test and 209 training examples separate when updating results.
 
-The build output is a static SPA in `dist/`.
+The two prompt walkthroughs map illustrative questions to instructions in the linked source revisions. Portfolio search runs locally over the project, experience and coursework content. Open it from the header or with Ctrl+K / ⌘K.
 
-- **Vercel** — works out of the box (`vercel.json` includes the SPA rewrite).
-- **Netlify** — works out of the box (`public/_redirects` included).
-- Anything else — serve `dist/` and rewrite all routes to `index.html`.
+The contact form opens a draft in the visitor’s email app. It requires no backend or environment variables. To enable the optional form backend, set `FORM_ENDPOINT` in [Contact](src/components/Contact.tsx) and add the endpoint origin to `connect-src` in both `vercel.json` and `public/_headers`.
 
-## Security
+## Browser checks
 
-- **No secrets in the repo** — the site is a static SPA with no backend and no API keys.
-- **Security headers** ship with the deploy config: CSP (self-only scripts, Google Fonts allowed for styles/fonts), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, HSTS and COOP. Vercel reads them from `vercel.json`; Netlify from `public/_headers`.
-- **If you enable the form backend** (set `FORM_ENDPOINT` in `src/components/Contact.tsx`), add its origin to `connect-src` in **both** header files, e.g. `connect-src 'self' https://formspree.io`.
-- Form inputs are length-capped (`maxLength` + validation), payloads are trimmed before send, and requests abort after 10s.
-- All external links use `rel="noreferrer noopener"`; no `dangerouslySetInnerHTML`, `eval`, or raw `innerHTML` anywhere.
-- `npm audit`: 0 known vulnerabilities at last check.
-
-## Architecture notes
-
-- Routes: `/` (single-page sections), `/work/:slug` (case studies, code-split via `React.lazy`), `*` (404).
-- Case-study lightbox uses Framer Motion shared-element (`layoutId`) transitions, with Escape/arrow-key controls and body scroll-locking.
-- Accessibility: skip-to-content link, semantic landmarks, labelled icon links, `aria-invalid`/`aria-describedby` form validation, focus-visible rings, and `prefers-reduced-motion` respected in both CSS and JS-driven animations.
+The pull-request workflow runs the production build and checks it in Chrome. It exercises keyboard navigation, the mobile menu, project filters, all six case-study routes, the classifier comparison and contact validation. It checks the pixel readout against an independent canvas sample, exercises touch and keyboard controls, and follows all six prompt scenarios and the evidence search. It also checks horizontal overflow and runs axe accessibility rules on the homepage, evidence finder and classifier case study. External provider responses are logged separately. Desktop and mobile screenshots are retained with the workflow run for three days.

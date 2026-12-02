@@ -1,75 +1,46 @@
-import { lazy, Suspense, useEffect } from "react";
-import { MotionConfig } from "framer-motion";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { lazy, Suspense, useLayoutEffect, useRef } from "react";
+import { Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
-import BootIntro from "./components/BootIntro";
-import RulesToast from "./components/RulesToast";
 import Home from "./pages/Home";
 
-// Case study + 404 are code-split: they're not needed for first paint
 const CaseStudy = lazy(() => import("./pages/CaseStudy"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-/**
- * Handles scroll position across route changes:
- * hash links smooth-scroll to their section, plain routes start at the top.
- */
-function ScrollManager() {
-  const { pathname, hash } = useLocation();
+function RouteFocus() {
+  const { hash, key } = useLocation();
+  const navigationType = useNavigationType();
+  const previous = useRef<string | undefined>(undefined);
 
-  useEffect(() => {
-    if (hash) {
-      const id = hash.slice(1);
-      // Defer one frame so the target section exists after a route switch
-      requestAnimationFrame(() => {
-        document.getElementById(id)?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      });
-      return;
-    }
-    window.scrollTo(0, 0);
-  }, [pathname, hash]);
-
+  useLayoutEffect(() => {
+    const firstVisit = previous.current === undefined;
+    if (previous.current === key) return;
+    previous.current = key;
+    const target = document.getElementById(hash.slice(1) || "main");
+    if (!target) return;
+    if (!firstVisit || hash) target.focus({ preventScroll: true });
+    if (hash) target.scrollIntoView({ block: "start" });
+    else if (!firstVisit && navigationType !== "POP") window.scrollTo(0, 0);
+  }, [hash, key, navigationType]);
   return null;
-}
-
-function RouteFallback() {
-  return (
-    <div className="grid min-h-dvh place-items-center" role="status" aria-label="Loading">
-      <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/10 border-t-flare-cyan" />
-    </div>
-  );
 }
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <a
-        href="#main"
-        className="sr-only z-[100] rounded-full bg-flare-cyan px-5 py-2 font-semibold text-ink-950 focus:not-sr-only focus:fixed focus:left-[max(1rem,env(safe-area-inset-left))] focus:top-[max(1rem,env(safe-area-inset-top))]"
-      >
-        Skip to content
-      </a>
-
-      <BootIntro />
-      <RulesToast />
-      <ScrollManager />
+    <>
+      <a className="skip-link" href="#main">Skip to content</a>
       <Navbar />
-
-      <main id="main">
-        <Suspense fallback={<RouteFallback />}>
+      <main id="main" tabIndex={-1}>
+        <Suspense fallback={<p className="shell loading" role="status">Loading project…</p>}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/work/:slug" element={<CaseStudy />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <RouteFocus />
         </Suspense>
       </main>
-
       <Footer />
-    </MotionConfig>
+    </>
   );
 }
