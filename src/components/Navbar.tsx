@@ -4,6 +4,8 @@ import { FileText, Menu, X } from "lucide-react";
 import EvidenceFinder from "./EvidenceFinder";
 import { navigation, profile } from "../data/profile";
 
+const sectionSelector = navigation.map(({ id }) => "#" + id).join(", ");
+
 export default function Navbar() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -17,16 +19,56 @@ export default function Navbar() {
       setActive("");
       return;
     }
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.find((entry) => entry.isIntersecting);
-      if (visible) setActive(visible.target.id);
-    }, { rootMargin: "-12% 0px -58% 0px" });
-    for (const id of ["intro-title", ...navigation.map((item) => item.id)]) {
-      const section = document.getElementById(id);
-      if (section) observer.observe(section);
+    // The menu puts Projects first. Resolve the anchors in actual document order.
+    const sections = Array.from(document.querySelectorAll<HTMLElement>(sectionSelector)).reverse();
+    if (!sections.length) {
+      setActive("");
+      return;
     }
-    return () => observer.disconnect();
-  }, [location.pathname, location.key]);
+    const landingY = window.scrollY;
+    let linkedSection = sections.find((section) => "#" + section.id === location.hash);
+    let frame = 0;
+
+    function updateCurrent() {
+      frame = 0;
+      const root = document.documentElement;
+      const y = window.scrollY;
+      const readingLine = parseFloat(getComputedStyle(sections[0]).scrollMarginTop) + 1;
+
+      // Short sections can share a landing position near the footer. Honor the
+      // requested link there until the reader scrolls away.
+      if (Math.abs(y - landingY) > 1) linkedSection = undefined;
+      if (linkedSection) {
+        const rect = linkedSection.getBoundingClientRect();
+        if (rect.top < root.clientHeight && rect.bottom > readingLine) {
+          setActive(linkedSection.id);
+          return;
+        }
+      }
+
+      if (y > 0 && y + root.clientHeight >= root.scrollHeight - 1) {
+        setActive(sections[0].id);
+        return;
+      }
+      const current = sections.find((section) => section.getBoundingClientRect().top <= readingLine);
+      setActive(current?.id ?? "");
+    }
+
+    function scheduleUpdate() {
+      if (!frame) frame = requestAnimationFrame(updateCurrent);
+    }
+    updateCurrent();
+    const resize = new ResizeObserver(scheduleUpdate);
+    resize.observe(document.body);
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  }, [location.pathname, location.hash, location.key]);
 
   useEffect(() => {
     if (!open) return;

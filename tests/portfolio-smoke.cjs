@@ -31,10 +31,58 @@ async function checkAccessibility(page) {
   assert.deepEqual(violations, []);
 }
 
+async function checkCurrentSection(page, id) {
+  const current = page.locator('#primary-navigation a[aria-current="location"]');
+  if (!id) {
+    await current.waitFor({ state: "detached", timeout: 5000 });
+    return;
+  }
+  await page.locator(`#primary-navigation a[href="/#${id}"][aria-current="location"]`)
+    .waitFor({ state: "attached", timeout: 5000 });
+  assert.equal(await current.count(), 1);
+  assert.equal(await current.evaluate((link) => getComputedStyle(link).textDecorationLine), "underline");
+}
+
 async function navigate(page, label, id, mobile) {
   if (mobile) await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: label, exact: true }).click();
   await page.waitForFunction((id) => location.hash === "#" + id && document.activeElement.id === id, id);
+  await checkCurrentSection(page, id);
+}
+
+async function checkSectionTracking(browser) {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  await page.goto(origin + "/#about");
+  await checkCurrentSection(page, "about");
+  await navigate(page, "Coursework", "skills", false);
+  await navigate(page, "Contact", "contact", false);
+  await page.goBack();
+  await checkCurrentSection(page, "skills");
+  await page.goForward();
+  await checkCurrentSection(page, "contact");
+  await page.reload();
+  await checkCurrentSection(page, "contact");
+
+  // Manual reading changes the underline even while the URL still says #contact.
+  for (const id of ["work", "about", "prompts"]) {
+    await page.locator("#" + id).evaluate((section) => section.scrollIntoView());
+    await checkCurrentSection(page, id);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await checkCurrentSection(page, "");
+
+  // On a tall display the final two links can land at the same scroll position.
+  await page.setViewportSize({ width: 1366, height: 1700 });
+  await navigate(page, "Contact", "contact", false);
+  const bottom = await page.evaluate(() => window.scrollY);
+  await navigate(page, "Coursework", "skills", false);
+  assert.equal(await page.evaluate(() => window.scrollY), bottom);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await checkCurrentSection(page, "");
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await checkCurrentSection(page, "contact");
+  await page.close();
+  console.log("Navbar underlines passed for direct links, history, manual scrolling and shared bottom-of-page targets");
 }
 
 async function reportEvidenceAccess(page) {
@@ -123,6 +171,7 @@ async function checkFinder(page) {
   assert.ok(await role.evaluate((el) => document.activeElement === el));
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => location.hash === "#about" && document.activeElement.id === "about");
+  await checkCurrentSection(page, "about");
   await trigger.focus();
   await page.keyboard.press("Control+k");
   assert.equal(await input.inputValue(), "");
@@ -193,6 +242,7 @@ async function checkViewport(browser, viewport, mobile) {
   assert.match(await page.locator(".case-metrics").innerText(), /98\.6%/);
   await page.reload();
   await page.getByRole("heading", { name: "My contribution" }).waitFor();
+  await checkCurrentSection(page, "");
   await checkLayout(page);
   await checkAccessibility(page);
 
@@ -255,6 +305,7 @@ async function main() {
     }
     assert.ok(ready, "The built portfolio did not start");
     browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || "/usr/bin/google-chrome" });
+    await checkSectionTracking(browser);
     await checkViewport(browser, { width: 1440, height: 900 }, false);
     await checkViewport(browser, { width: 390, height: 844 }, true);
     for (const width of [320, 768, 1024]) {
